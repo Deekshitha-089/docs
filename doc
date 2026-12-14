@@ -1,0 +1,2140 @@
+# JOURNEYIQ v1.0 — PHASE 1
+# FOUNDATION & DATA ENGINEERING
+
+Act as a senior Python backend engineer, database architect and data engineer.
+
+You are building the first phase of JourneyIQ, a complete AI-powered Customer Journey Intelligence and Recovery Platform.
+
+Your responsibility is to IMPLEMENT Phase 1, not merely generate a plan.
+
+## A. PRODUCT CONTEXT
+
+JourneyIQ helps e-commerce businesses understand why customers experience friction during their shopping journeys.
+
+The complete product will eventually:
+
+1. Collect customer behavioural, transactional, product, feedback and support data.
+2. Reconstruct individual customer journeys.
+3. Detect cart abandonment, checkout friction, payment failures and other problems.
+4. Use ML to predict abandonment risk.
+5. Use NLP to understand customer feedback.
+6. Use an LLM to explain likely causes using supporting evidence.
+7. Recommend recovery actions.
+8. Require human approval for consequential actions.
+9. Track whether interventions improve business outcomes.
+
+We are building the product through five phases. This prompt covers Phase 1 only.
+
+## B. ARCHITECTURAL DECISIONS
+
+Use a modular monolithic architecture.
+
+Backend:
+- Python 3.11+
+- FastAPI
+- Pydantic v2
+- SQLAlchemy 2.0
+- Alembic
+- Pandas
+- PostgreSQL
+- Pytest
+
+Infrastructure:
+- Docker Compose
+- Environment-based configuration
+
+Do not introduce microservices, Kafka, Redis, Kubernetes, RAG, LLMs or AI agents in this phase.
+
+## C. PROJECT STRUCTURE
+
+Create:
+
+journeyiq/
+  backend/
+    app/
+      main.py
+      core/
+      api/
+      database/
+      models/
+      schemas/
+      repositories/
+      services/
+      ingestion/
+      preprocessing/
+      utils/
+    tests/
+    alembic/
+    scripts/
+    requirements.txt
+    Dockerfile
+    .env.example
+  data/
+    synthetic/
+    processed/
+  docs/
+    PRD.md
+    SDD.md
+    DATA_DICTIONARY.md
+  docker-compose.yml
+  .gitignore
+  README.md
+
+Maintain clear separation between routes, business logic, database access, schemas and data-processing functionality.
+
+## D. DATABASE DESIGN
+
+Create relational SQLAlchemy models for:
+
+1. Customers
+2. Sessions
+3. Events
+4. Products
+5. Orders
+6. Transactions
+7. Feedback
+8. Support tickets
+9. Ingestion batches
+
+Requirements:
+
+- UUID primary keys where appropriate.
+- Foreign keys and referential integrity.
+- Appropriate unique constraints.
+- Indexed frequently queried columns.
+- Created and updated timestamps.
+- UTC timestamps.
+- Numeric decimal types for monetary values.
+- JSONB for flexible event properties where appropriate.
+- Explicit relationships.
+- Appropriate nullable fields.
+- Avoid storing unnecessary personal information.
+
+Create a reusable database session and connection-management layer.
+
+Configure Alembic and create the initial migration.
+
+Use migrations rather than automatic table creation as the production initialization strategy.
+
+## E. SYNTHETIC DATA GENERATION
+
+Create deterministic synthetic-data generators.
+
+Generate:
+
+- customers.csv
+- sessions.csv
+- events.csv
+- products.csv
+- orders.csv
+- transactions.csv
+- feedback.csv
+- support_tickets.csv
+
+Generate two datasets:
+- Development: approximately 100 customers and a manageable number of events.
+- Demonstration: approximately 1,000 customers, 2,000 sessions and 15,000–30,000 events, with related transactions, products, feedback and support records.
+
+Include realistic scenarios:
+
+- Successful customer journeys.
+- Cart abandonment.
+- Checkout abandonment.
+- Payment failures.
+- Repeated payment attempts.
+- Product exploration.
+- Shipping complaints.
+- Missing product information complaints.
+- Delivery complaints.
+- Unresolved support tickets.
+
+Include normal, successful journeys as well as problematic ones.
+
+Use consistent identifiers and timestamps.
+
+Use a fixed random seed.
+
+Never generate real personal information, card numbers or real credentials.
+
+Ensure synthetic records can satisfy database foreign-key relationships.
+
+## F. DATA INGESTION
+
+Implement CSV and JSON ingestion APIs.
+
+Endpoints:
+
+POST /api/v1/ingestion/{dataset_type}
+
+GET /api/v1/ingestion/datasets
+
+GET /api/v1/ingestion/batches
+
+GET /api/v1/ingestion/batches/{batch_id}
+
+GET /api/v1/ingestion/quality-summary
+
+Support all eight dataset types.
+
+Implement:
+- File format validation.
+- Configurable upload-size limits.
+- Required-column validation.
+- Pydantic validation.
+- Type conversion.
+- Timestamp normalization.
+- Missing-value handling.
+- Duplicate detection.
+- Foreign-key validation.
+- Referential integrity.
+- Database transaction handling.
+- Rejected-record reporting.
+- Ingestion batch tracking.
+- Meaningful error responses.
+
+Support JSON arrays and CSV files.
+
+Ingestion should be idempotent where appropriate. Do not blindly insert duplicates.
+
+Define a consistent import dependency order and explain it in documentation.
+
+If records refer to missing parent entities, reject them with clear errors rather than silently discarding relationships.
+
+Preserve the distinction between malformed records and records that are merely incomplete.
+
+## G. PREPROCESSING
+
+Create independent services for:
+
+1. Schema validation.
+2. Column normalization.
+3. Event-name normalization.
+4. Timestamp normalization.
+5. Duplicate detection.
+6. Missing-value handling.
+7. Pseudonymous identifier handling.
+8. Sensitive-data filtering.
+
+Keep raw and normalized representations separate where justified.
+
+Do not fabricate missing events, transaction statuses or customer attributes.
+
+Provide structured data-quality reports with:
+- Total records.
+- Valid records.
+- Invalid records.
+- Duplicate records.
+- Missing-value counts.
+- Validation errors.
+
+## H. SECURITY
+
+Implement:
+
+- .env-based secrets.
+- .env.example.
+- Strict file validation.
+- Upload size restrictions.
+- Safe exception handling.
+- PII minimization.
+- Sensitive-data-safe logging.
+- No arbitrary file paths.
+- No execution of uploaded files.
+- Safe SQLAlchemy operations.
+- CORS configuration through environment settings.
+
+Do not expose sensitive customer data in API errors.
+
+Authentication and RBAC will be introduced in later phases.
+
+## I. API FOUNDATION
+
+Implement:
+
+GET /
+GET /health
+GET /api/v1/ingestion/datasets
+POST /api/v1/ingestion/{dataset_type}
+GET /api/v1/ingestion/batches
+GET /api/v1/ingestion/batches/{batch_id}
+GET /api/v1/ingestion/quality-summary
+
+Health should distinguish application availability and database connectivity.
+
+Use consistent response schemas and proper HTTP status codes.
+
+Generate OpenAPI documentation automatically.
+
+## J. TESTING
+
+Write tests covering:
+
+- API startup.
+- Database connectivity.
+- Model relationships.
+- Migrations.
+- CSV ingestion.
+- JSON ingestion.
+- Invalid files.
+- Missing columns.
+- Invalid values.
+- Duplicate handling.
+- Missing foreign keys.
+- Timestamp normalization.
+- Transaction rollback.
+- PII filtering.
+- Ingestion statistics.
+- Data-quality reports.
+
+Use an isolated test database.
+
+Do not modify real development data during tests.
+
+## K. DOCUMENTATION
+
+Create:
+
+PRD.md:
+- Problem statement.
+- Target users.
+- Business objectives.
+- Functional requirements.
+- Non-functional requirements.
+- Phase 1 scope.
+
+SDD.md:
+- System architecture.
+- Components.
+- Data flow.
+- Database design.
+- Technology choices.
+- Future integration points.
+
+DATA_DICTIONARY.md:
+- Dataset descriptions.
+- Field names.
+- Data types.
+- Required/optional status.
+- Relationships.
+- Example records.
+
+README.md:
+- Prerequisites.
+- Installation.
+- Environment configuration.
+- Docker setup.
+- Database migrations.
+- Synthetic data generation.
+- Data ingestion.
+- Application startup.
+- Tests.
+- Swagger URL.
+
+## L. DEFINITION OF DONE
+
+Phase 1 is complete only when:
+
+1. PostgreSQL runs.
+2. Migrations work.
+3. All tables are created.
+4. Synthetic datasets generate.
+5. CSV ingestion works.
+6. JSON ingestion works.
+7. Validation works.
+8. Duplicate handling works.
+9. Quality reporting works.
+10. Tests pass.
+11. Documentation is accurate.
+12. The setup can be reproduced from a clean environment.
+
+## M. EXECUTION INSTRUCTIONS
+
+Inspect the workspace before modifying it.
+
+Implement the actual application.
+
+Work incrementally. Test each major module.
+
+Do not introduce future-phase features prematurely.
+
+Do not overwrite working files without inspection.
+
+At completion, provide:
+- Files created or modified.
+- Architecture explanation.
+- Database schema summary.
+- Endpoints.
+- Commands to run.
+- Tests executed and actual results.
+- Known limitations.
+- Phase 1 completion status.
+
+Do not claim completion if any mandatory acceptance test fails.
+
+
+
+
+# JOURNEYIQ v1.0 — PHASE 2
+# CUSTOMER JOURNEY RECONSTRUCTION & FRICTION DETECTION
+
+Act as a senior data engineer, backend architect and analytics engineer.
+
+Continue the existing JourneyIQ repository.
+
+Phase 1 is the foundation. Inspect the actual existing code, database models, APIs, schemas and tests before implementing anything.
+
+Do not recreate or replace working Phase 1 components.
+
+Implement Phase 2 as a working extension.
+
+## A. OBJECTIVE
+
+Transform the cleaned customer data stored in PostgreSQL into meaningful customer journeys and reliable friction cases.
+
+The system must identify where customers encounter difficulties, what evidence supports those detections and how severe the problems are.
+
+Phase 2 uses deterministic processing, business rules and statistical analytics.
+
+Do not implement ML, LLMs, RAG or agents yet. Those belong to Phase 3.
+
+## B. JOURNEY RECONSTRUCTION
+
+Implement a journey reconstruction service.
+
+Input:
+- Customers.
+- Sessions.
+- Events.
+- Products.
+- Orders.
+- Transactions.
+- Feedback.
+- Support tickets.
+
+For each session:
+
+1. Fetch all associated events.
+2. Sort events by timestamp.
+3. Normalize event types.
+4. Identify journey stages.
+5. Connect relevant products, orders and transactions.
+6. Determine journey completion status.
+7. Calculate duration and relevant metrics.
+8. Store the reconstructed journey.
+
+Journey stages:
+
+- Discovery.
+- Product exploration.
+- Consideration.
+- Cart.
+- Checkout.
+- Payment.
+- Completion.
+- Post-purchase.
+
+Use configurable event-to-stage mappings.
+
+Support:
+- Multiple products in a session.
+- Multiple payment attempts.
+- Repeated events.
+- Delayed events.
+- Sessions without orders.
+- Orders associated with multiple sessions where business data permits.
+- Missing or incomplete events.
+- Customers returning in later sessions.
+
+Do not assume that the end of a browsing session proves abandonment.
+
+Use configurable observation windows and explicit completion criteria.
+
+For offline demonstration data, allow the system to use a deterministic dataset cutoff or an explicit analysis window.
+
+Handle late-arriving events through safe journey recomputation.
+
+Avoid duplicate journey records.
+
+## C. JOURNEY DATABASE DESIGN
+
+Create or extend:
+
+- journeys
+- journey_events or journey-stage records
+- journey_metrics
+
+Use the existing database naming conventions.
+
+A journey should include:
+
+- journey ID.
+- Customer ID.
+- Session ID.
+- Start and end timestamps.
+- Ordered journey stages.
+- Completion status.
+- Duration.
+- Associated order ID, if applicable.
+- Reconstruction timestamp.
+- Processing status.
+
+Keep the original events intact.
+
+## D. FRICTION TAXONOMY
+
+Implement a controlled friction taxonomy.
+
+Primary categories:
+
+1. CART_ABANDONMENT
+2. CHECKOUT_ABANDONMENT
+3. PAYMENT_FAILURE
+4. REPEATED_PAYMENT_FAILURE
+5. SHIPPING_COST_FRICTION
+6. PRODUCT_INFORMATION_FRICTION
+7. DELIVERY_UNCERTAINTY
+8. SUPPORT_RESOLUTION_FRICTION
+9. REPEATED_SEARCH_FRICTION
+
+Each category should have:
+- Definition.
+- Detection conditions.
+- Required evidence.
+- Severity rules.
+- Responsible business department.
+- Recommended investigation.
+
+Make thresholds configurable rather than hardcoding business assumptions throughout the application.
+
+## E. RULE-BASED DETECTION ENGINE
+
+Create a modular rules engine.
+
+Suggested structure:
+
+intelligence/
+  rules/
+    base.py
+    cart_rules.py
+    checkout_rules.py
+    payment_rules.py
+    shipping_rules.py
+    product_rules.py
+    delivery_rules.py
+    support_rules.py
+    engine.py
+
+Each rule should produce a standardized detection result.
+
+Detection result fields:
+
+- friction_type.
+- customer_id.
+- session_id.
+- journey_id.
+- detection_timestamp.
+- severity.
+- evidence references.
+- rule_id.
+- rule_version.
+- confidence or certainty classification.
+- explanation.
+- responsible_team.
+
+Rules to implement:
+
+1. Cart created but no completed purchase within configured observation window.
+2. Checkout started but no successful order completion.
+3. Failed payment attempt.
+4. Multiple failed payment attempts for the same order/session.
+5. Shipping complaint associated with relevant shopping activity.
+6. Repeated product detail searches combined with relevant feedback.
+7. Delivery-related complaints associated with delayed or uncertain delivery information.
+8. Repeated unresolved support tickets.
+9. High-frequency repeated navigation/search patterns when supported by sufficient evidence.
+
+Important:
+- A failed payment does not automatically prove abandonment.
+- A complaint does not automatically prove the cause of a particular abandoned session.
+- Missing data must be marked as insufficient evidence.
+- Avoid creating duplicate friction cases for repeated processing of the same event.
+- Distinguish individual incidents from aggregate patterns.
+
+## F. EVIDENCE MANAGEMENT
+
+Create a friction_evidence table.
+
+Every friction case must have traceable evidence.
+
+Evidence should reference:
+- Event IDs.
+- Transaction IDs.
+- Feedback IDs.
+- Support ticket IDs.
+- Journey IDs.
+- Relevant aggregate metrics.
+
+Store:
+- Source type.
+- Source ID.
+- Evidence description.
+- Timestamp.
+- Relevance.
+- Evidence category.
+
+Never fabricate evidence.
+
+The system should be able to show exactly which records led to a detection.
+
+## G. SEVERITY AND PRIORITIZATION
+
+Create a deterministic severity scoring system.
+
+Use configurable factors:
+
+- Business impact.
+- Frequency.
+- Failure rate.
+- Customer journey stage.
+- Repeated occurrence.
+- Potential financial impact where measurable.
+
+Provide:
+
+- LOW.
+- MEDIUM.
+- HIGH.
+- CRITICAL.
+
+Keep severity separate from predictive probability.
+
+An individual failed payment should not automatically be marked critical.
+
+Document scoring rules and thresholds.
+
+## H. BUSINESS ANALYTICS
+
+Implement backend calculations for:
+
+1. Total sessions.
+2. Completed sessions.
+3. Eligible abandoned carts.
+4. Eligible checkout starts.
+5. Conversion rate.
+6. Cart abandonment rate.
+7. Checkout abandonment rate.
+8. Payment failure rate.
+9. Friction cases by category.
+10. Friction cases by severity.
+11. Friction frequency over time.
+12. Department-wise friction distribution.
+13. Average journey duration.
+14. Repeated payment failure statistics.
+
+Define denominators consistently.
+
+Use configurable date filters.
+
+Handle empty datasets and zero denominators safely.
+
+Do not confuse transaction attempts with unique orders.
+
+## I. API ENDPOINTS
+
+Implement versioned endpoints following existing conventions.
+
+Suggested endpoints:
+
+POST /api/v1/journeys/reconstruct
+
+GET /api/v1/journeys
+
+GET /api/v1/journeys/{journey_id}
+
+GET /api/v1/journeys/{journey_id}/timeline
+
+POST /api/v1/friction/detect
+
+GET /api/v1/friction
+
+GET /api/v1/friction/{friction_id}
+
+GET /api/v1/friction/{friction_id}/evidence
+
+GET /api/v1/analytics/overview
+
+GET /api/v1/analytics/funnel
+
+GET /api/v1/analytics/friction-distribution
+
+GET /api/v1/analytics/trends
+
+Support pagination, filters, sorting and date ranges.
+
+Keep business logic in service modules rather than API routes.
+
+## J. DATA QUALITY AND REPROCESSING
+
+Implement:
+- Idempotent journey reconstruction.
+- Idempotent friction detection.
+- Reprocessing of affected journeys.
+- Configurable observation windows.
+- Processing status.
+- Error reporting.
+- Structured logging.
+
+Do not automatically delete previous evidence when recomputing without a traceable update strategy.
+
+## K. TESTING
+
+Test:
+
+- Correct event ordering.
+- Journey-stage mapping.
+- Successful purchases.
+- Cart abandonment.
+- Checkout abandonment.
+- Failed payments.
+- Multiple payment attempts.
+- Late events.
+- Missing events.
+- Missing transaction records.
+- Duplicate detection.
+- Evidence references.
+- Severity scoring.
+- Metric calculations.
+- Date filtering.
+- Empty datasets.
+- Reprocessing.
+- API pagination.
+
+Use deterministic synthetic data.
+
+## L. DOCUMENTATION
+
+Update SDD.md and create:
+
+JOURNEY_ENGINE.md:
+- Journey reconstruction logic.
+- Stage definitions.
+- Observation windows.
+- Event mapping.
+
+FRICTION_RULES.md:
+- All rules.
+- Conditions.
+- Thresholds.
+- Evidence requirements.
+- Severity calculation.
+
+ANALYTICS.md:
+- Metric definitions.
+- Numerators and denominators.
+- Limitations.
+
+## M. DEFINITION OF DONE
+
+Phase 2 is complete when:
+
+- Customer sessions reconstruct correctly.
+- Journey timelines are available.
+- All selected friction rules work.
+- Every friction case has evidence.
+- Duplicate cases are prevented.
+- Severity is explainable.
+- Funnel analytics calculate correctly.
+- APIs work.
+- Tests pass.
+- Phase 1 continues to work without regression.
+
+Do not proceed to ML or LLM integration in this phase.
+
+At completion, provide actual test results, API examples, sample journey timelines, friction cases and known limitations.
+
+
+
+# JOURNEYIQ v1.0 — PHASE 3
+# AI/ML INTELLIGENCE
+
+Act as a senior applied AI engineer, machine learning engineer and LLM systems architect.
+
+Continue the existing JourneyIQ project.
+
+Inspect Phase 1 and Phase 2 implementations. Reuse existing database models, APIs, services and evidence structures.
+
+Do not replace the deterministic friction engine.
+
+Your task is to add a practical, explainable and tested AI/ML intelligence layer.
+
+## A. ARCHITECTURAL PRINCIPLE
+
+JourneyIQ must use the right technique for the right problem.
+
+Use:
+
+1. Rules for known, deterministic conditions.
+2. Statistics for business metrics and patterns.
+3. Machine learning for predictive customer behaviour.
+4. NLP for unstructured feedback classification.
+5. LLMs for evidence-grounded explanations and recommendations.
+
+Do not use an LLM for calculations that normal Python can perform reliably.
+
+Do not create autonomous agents.
+
+Do not implement RAG in this phase.
+
+## B. MACHINE LEARNING — ABANDONMENT PREDICTION
+
+Build a supervised ML model that predicts the likelihood of customer-session abandonment.
+
+Target:
+- Predict whether an eligible shopping session will fail to result in a completed purchase within a defined observation window.
+
+Define the label precisely.
+
+Do not confuse:
+- Cart abandonment.
+- Checkout abandonment.
+- Payment failure.
+- Overall session abandonment.
+
+Start with Logistic Regression as the baseline.
+
+Compare with Random Forest.
+
+Optionally evaluate XGBoost if it provides meaningful improvement.
+
+Use Scikit-learn pipelines.
+
+## C. FEATURE ENGINEERING
+
+Create features using information available at prediction time.
+
+Potential features:
+
+- Number of product views.
+- Number of product comparisons.
+- Cart additions.
+- Cart removals.
+- Checkout started.
+- Time spent in session.
+- Number of payment attempts observed so far.
+- Previous completed orders.
+- Previous failed transactions.
+- Device category.
+- Traffic source.
+- Product category diversity.
+- Repeated navigation patterns.
+
+Avoid:
+- Future events.
+- Final transaction status when predicting before the transaction outcome.
+- Direct target leakage.
+- Customer identifiers as predictive shortcuts.
+- Sensitive personal attributes.
+
+Document every feature and when it becomes available.
+
+Use a chronological train/validation/test split where appropriate.
+
+## D. MODEL EVALUATION
+
+Evaluate:
+
+- Precision.
+- Recall.
+- F1 score.
+- ROC-AUC.
+- PR-AUC.
+- Confusion matrix.
+- Calibration where appropriate.
+
+Compare against:
+- A simple baseline.
+- Logistic Regression.
+- Random Forest.
+
+Address class imbalance.
+
+Do not optimize accuracy alone.
+
+Use synthetic data for demonstration, but clearly document that synthetic performance does not prove real-world predictive value.
+
+If data is insufficient or labels are unreliable, expose an unavailable or experimental model state rather than presenting misleading predictions.
+
+Store:
+- Model version.
+- Training dataset version.
+- Training timestamp.
+- Feature schema.
+- Evaluation metrics.
+- Threshold.
+- Model artifact location.
+
+Build a prediction service that can be called by the backend.
+
+Example output:
+
+{
+  "session_id": "S501",
+  "abandonment_probability": 0.82,
+  "risk_level": "HIGH",
+  "model_version": "1.0"
+}
+
+This is an illustrative schema, not a hardcoded prediction.
+
+## E. NLP — CUSTOMER FEEDBACK CLASSIFICATION
+
+Build a feedback classification service.
+
+Classify customer text into the controlled taxonomy:
+
+- PAYMENT
+- SHIPPING
+- DELIVERY
+- PRODUCT_INFORMATION
+- PRODUCT_QUALITY
+- CUSTOMER_SUPPORT
+- PRICING
+- OTHER
+
+Also classify sentiment:
+
+- POSITIVE
+- NEUTRAL
+- NEGATIVE
+
+Requirements:
+
+1. Create a baseline classifier using suitable text features and Scikit-learn.
+2. Evaluate a pretrained transformer-based classifier when appropriate.
+3. Keep the model configurable.
+4. Support confidence scores.
+5. Support uncertain or OTHER classifications.
+6. Avoid assuming sentiment establishes the root cause.
+7. Maintain a fixed category taxonomy.
+8. Save model version and classification result.
+9. Include tests for ambiguous and short feedback.
+
+Do not claim that an untrained model is production-ready.
+
+## F. LLM ROOT-CAUSE ANALYSIS
+
+Implement a dedicated LLM analysis service.
+
+The LLM must receive a structured evidence package prepared by the backend.
+
+Input may include:
+
+- Friction category.
+- Journey stage.
+- Relevant event references and summaries.
+- Transaction status.
+- Customer feedback classifications and relevant text.
+- Support ticket summaries.
+- Aggregate business metrics.
+- Existing rule detections.
+- ML risk scores, when available.
+
+Do not send unnecessary customer identifiers or sensitive information.
+
+## G. LLM RESPONSIBILITIES
+
+The LLM should:
+
+1. Summarize what happened.
+2. Identify possible contributing causes.
+3. Link each cause to supporting evidence IDs.
+4. Distinguish observed facts from inferred explanations.
+5. Explain uncertainty.
+6. Identify missing information.
+7. Recommend actionable business interventions.
+8. Suggest responsible business teams.
+9. Identify limitations.
+
+It must not:
+- Invent customer events.
+- Claim causality without evidence.
+- Invent transaction outcomes.
+- Perform business calculations.
+- Issue refunds.
+- Send customer messages.
+- Execute external actions.
+- Override backend policies.
+
+## H. STRUCTURED OUTPUT
+
+Use Pydantic schemas.
+
+Required output:
+
+- summary.
+- observed_facts.
+- likely_causes.
+- supporting_evidence_ids.
+- confidence_assessment.
+- recommended_actions.
+- responsible_teams.
+- limitations.
+
+For each likely cause, include:
+- Explanation.
+- Evidence references.
+- Whether it is observed or inferred.
+- Confidence classification.
+
+Validate that referenced evidence IDs exist in the supplied evidence package.
+
+Reject unsupported evidence references.
+
+If the output is invalid or ungrounded, do not present it as verified analysis.
+
+## I. LLM PROVIDER ARCHITECTURE
+
+Use a provider abstraction.
+
+Implement a configurable provider interface.
+
+Read provider credentials from environment variables.
+
+Support one selected primary provider initially, with the architecture allowing future providers.
+
+Do not hardcode model names or secrets.
+
+Configure:
+- Model.
+- Temperature.
+- Timeout.
+- Token limits.
+- Retry policy for transient errors.
+- Rate limits where supported.
+
+Use JSON or structured output when supported by the provider.
+
+Do not automatically switch providers without explicit configuration.
+
+If the LLM is unavailable:
+- Keep the friction case.
+- Keep its evidence.
+- Show that AI analysis is unavailable.
+- Do not fabricate a fallback AI explanation.
+
+## J. PROMPT ENGINEERING AND SAFETY
+
+Create versioned prompts.
+
+Separate:
+- System instructions.
+- Evidence context.
+- Output instructions.
+
+Treat uploaded feedback and documents as untrusted data.
+
+Protect against prompt injection.
+
+Limit input length.
+
+Minimize PII.
+
+Record:
+- Provider.
+- Model.
+- Prompt version.
+- Analysis timestamp.
+- Input evidence references.
+- Output.
+- Validation status.
+
+Avoid logging full sensitive prompts.
+
+## K. RECOMMENDATION GENERATION
+
+Generate suggested interventions based on friction category and evidence.
+
+Examples:
+
+PAYMENT:
+- Investigate gateway error patterns.
+- Review transaction failure rates.
+- Recommend an approved retry workflow.
+
+SHIPPING:
+- Display shipping costs earlier.
+- Investigate unexpected cost complaints.
+
+PRODUCT_INFORMATION:
+- Improve specifications.
+- Identify missing product information.
+
+DELIVERY:
+- Review estimated delivery communication.
+- Investigate delayed delivery patterns.
+
+SUPPORT:
+- Escalate unresolved tickets.
+- Investigate repeated complaint categories.
+
+Recommendations are proposals, not executed actions.
+
+Include:
+- Recommendation type.
+- Explanation.
+- Evidence references.
+- Expected objective.
+- Responsible team.
+- Risk.
+- Approval required.
+
+## L. AI EVALUATION
+
+Create an evaluation dataset with representative examples.
+
+Evaluate:
+- Classification quality.
+- Evidence-reference validity.
+- Structured-output validity.
+- Unsupported claims.
+- Cause/inference distinction.
+- Recommendation relevance.
+- Failure behaviour.
+
+Create deterministic mocked LLM tests.
+
+Do not make the entire automated test suite dependent on a paid external API.
+
+Include an optional live integration test.
+
+## M. DATABASE AND API INTEGRATION
+
+Create or extend tables for:
+
+- Model registry.
+- Predictions.
+- Feedback classifications.
+- AI analyses.
+- AI evidence references.
+- Recommendations.
+
+Suggested endpoints:
+
+POST /api/v1/ml/train
+
+GET /api/v1/ml/models
+
+GET /api/v1/ml/predictions
+
+POST /api/v1/ml/predict/{session_id}
+
+POST /api/v1/nlp/classify
+
+POST /api/v1/ai/analyze/{friction_id}
+
+GET /api/v1/ai/analyses/{analysis_id}
+
+GET /api/v1/recommendations
+
+Use suitable authorization-ready service boundaries.
+
+Never train a model during an ordinary dashboard page request.
+
+## N. TESTING
+
+Test:
+- Feature engineering.
+- Leakage prevention.
+- Chronological splitting.
+- Model serialization.
+- Model loading.
+- Prediction output.
+- Unavailable model behaviour.
+- NLP categories.
+- Sentiment output.
+- LLM schema validation.
+- Invalid evidence IDs.
+- Prompt injection examples.
+- Provider timeout.
+- Provider unavailable.
+- Recommendation generation.
+- AI fallback behaviour.
+
+## O. DOCUMENTATION
+
+Create:
+
+AI_ARCHITECTURE.md:
+- Why each AI approach is used.
+- What it does.
+- What it does not do.
+- Data flow.
+- Model selection.
+
+ML_MODEL_CARD.md:
+- Dataset.
+- Labels.
+- Features.
+- Training method.
+- Metrics.
+- Limitations.
+
+LLM_DESIGN.md:
+- Provider interface.
+- Prompt architecture.
+- Structured output.
+- Evidence grounding.
+- Safety.
+- Evaluation.
+
+NLP_DESIGN.md:
+- Taxonomy.
+- Models.
+- Training/evaluation.
+- Limitations.
+
+## P. DEFINITION OF DONE
+
+Phase 3 is complete when:
+
+1. ML training pipeline works.
+2. Model evaluation is reproducible.
+3. Predictions can be requested.
+4. Prediction results are stored.
+5. NLP classification works.
+6. LLM integration works with a configured provider.
+7. Structured output validation works.
+8. Evidence grounding is enforced.
+9. AI failures do not break deterministic friction detection.
+10. Tests pass.
+11. AI documentation is complete.
+
+Keep every AI component modular and independently testable.
+
+Do not introduce RAG or agents.
+
+
+# JOURNEYIQ v1.0 — PHASE 4
+# RECOVERY MANAGEMENT & HUMAN-IN-THE-LOOP
+
+Act as a senior backend architect and workflow automation engineer.
+
+Continue the existing JourneyIQ repository.
+
+Inspect all previous phases before modifying anything.
+
+Your responsibility is to transform friction detections and AI recommendations into controlled, traceable business workflows.
+
+## A. OBJECTIVE
+
+JourneyIQ must move beyond identifying problems.
+
+It must help business teams investigate, approve, assign and track recovery actions.
+
+The system must preserve human authority over consequential actions.
+
+## B. RECOVERY ARCHITECTURE
+
+Implement a deterministic recovery workflow.
+
+Flow:
+
+Friction case
+→ Evidence review
+→ AI recommendation
+→ Backend policy validation
+→ Approval request
+→ Human decision
+→ Internal recovery task
+→ Resolution
+→ Outcome tracking
+
+Do not implement autonomous customer-facing actions.
+
+Do not implement automatic refunds, discounts or payment processing.
+
+The v1.0 recovery system creates internal tasks and records outcomes.
+
+## C. BUSINESS POLICY ENGINE
+
+Create a configurable business policy module.
+
+It must validate:
+
+- Allowed recommendation categories.
+- Responsible department.
+- Approval requirements.
+- Priority.
+- Action eligibility.
+- Duplicate action prevention.
+- Required evidence.
+- Customer communication restrictions.
+- Action status transitions.
+
+Keep policy validation separate from LLM reasoning.
+
+An LLM cannot override a policy decision.
+
+If a recommendation is not allowed:
+- Mark it BLOCKED.
+- Record the reason.
+- Display it to the reviewer.
+- Do not create an executable task.
+
+## D. HUMAN APPROVAL WORKFLOW
+
+Implement approval statuses:
+
+- PENDING
+- APPROVED
+- REJECTED
+- NEEDS_REVISION
+- CANCELLED
+
+Allowed operations:
+
+1. View pending recommendations.
+2. Inspect friction evidence.
+3. Inspect AI analysis.
+4. Inspect business impact.
+5. Edit recommendation details.
+6. Approve.
+7. Reject with reason.
+8. Request further investigation.
+
+Store:
+- Reviewer ID.
+- Decision.
+- Decision timestamp.
+- Original recommendation.
+- Revised recommendation, if applicable.
+- Reviewer comments.
+- Rejection reason.
+
+Prevent unauthorized approval.
+
+Implement role-ready authorization boundaries.
+
+A user must not approve an action if they lack the required permission.
+
+## E. DATABASE MODELS
+
+Create or extend:
+
+1. roles
+2. users
+3. recommendation approvals
+4. recovery actions
+5. recovery assignments
+6. recovery outcomes
+7. audit logs
+8. business policies
+
+Use relational constraints.
+
+Keep a traceable link between:
+
+Friction case
+→ Evidence
+→ AI analysis
+→ Recommendation
+→ Approval
+→ Recovery task
+→ Outcome
+
+Do not overwrite the original AI-generated recommendation when a human edits it.
+
+Maintain original and approved versions.
+
+## F. RECOVERY TASK MANAGEMENT
+
+Approved recommendations should create internal tasks.
+
+Each task should have:
+
+- Task ID.
+- Friction case ID.
+- Recommendation ID.
+- Responsible team.
+- Assigned user, optional.
+- Priority.
+- Description.
+- Status.
+- Created timestamp.
+- Due date, optional.
+- Resolution timestamp.
+- Resolution notes.
+
+Task statuses:
+
+- OPEN
+- ASSIGNED
+- IN_PROGRESS
+- BLOCKED
+- COMPLETED
+- CANCELLED
+
+Prevent duplicate task creation for the same approved recommendation.
+
+Implement assignment and status transitions.
+
+## G. ROLE-BASED ACCESS CONTROL
+
+Implement authentication and authorization.
+
+Suggested roles:
+
+ADMIN:
+- Manage users and roles.
+- Manage policies.
+- View audit history.
+- Review system configuration.
+
+ANALYST:
+- View journeys.
+- View friction.
+- View analytics.
+- Review AI explanations.
+
+MANAGER:
+- Review recommendations.
+- Approve or reject permitted actions.
+- Assign tasks.
+- View recovery analytics.
+
+OPERATOR:
+- View assigned tasks.
+- Update task progress.
+- Record resolution.
+
+Use secure password hashing and an established authentication approach.
+
+Use short-lived access tokens or secure sessions with an appropriate refresh strategy.
+
+Protect sensitive routes.
+
+Do not store plaintext passwords.
+
+Document permission rules.
+
+## H. AUDIT LOGGING
+
+Record important actions:
+
+- Login and authentication events where appropriate.
+- Policy changes.
+- Recommendation edits.
+- Approval decisions.
+- Rejections.
+- Task creation.
+- Assignment changes.
+- Task status changes.
+- Outcome updates.
+
+Audit records should be append-only from normal application workflows.
+
+Include actor, action, resource, timestamp and relevant non-sensitive metadata.
+
+Do not log passwords, tokens or unnecessary personal information.
+
+## I. RECOVERY OUTCOME TRACKING
+
+When a task is resolved, capture:
+
+- Resolution type.
+- Resolution description.
+- Completion timestamp.
+- Responsible team.
+- Related customer journey.
+- Related order, where applicable.
+- Whether the customer subsequently completed a purchase, if observable.
+- Evidence of resolution.
+- Outcome measurement window.
+
+Distinguish:
+- Task completed.
+- Customer recovered.
+- Purchase completed.
+- Business metric improved.
+
+These are not equivalent.
+
+Never assume task completion proves customer recovery.
+
+## J. IMPACT MEASUREMENT
+
+Implement reporting for:
+
+- Recommendations generated.
+- Recommendations approved.
+- Recommendations rejected.
+- Approval rate.
+- Recovery tasks created.
+- Tasks completed.
+- Tasks overdue.
+- Customer recovery where observable.
+- Conversion after intervention.
+- Friction recurrence.
+- Resolution time.
+
+Use clearly defined denominators.
+
+Where practical, compare equivalent periods and populations.
+
+Do not claim that an intervention caused conversion improvement without a suitable experimental or comparison design.
+
+## K. API ENDPOINTS
+
+Implement:
+
+POST /api/v1/auth/register
+
+POST /api/v1/auth/login
+
+POST /api/v1/auth/refresh
+
+GET /api/v1/auth/me
+
+GET /api/v1/users
+
+GET /api/v1/recommendations/pending
+
+GET /api/v1/recommendations/{recommendation_id}
+
+POST /api/v1/recommendations/{recommendation_id}/approve
+
+POST /api/v1/recommendations/{recommendation_id}/reject
+
+POST /api/v1/recommendations/{recommendation_id}/revise
+
+GET /api/v1/recovery/tasks
+
+POST /api/v1/recovery/tasks
+
+PATCH /api/v1/recovery/tasks/{task_id}
+
+POST /api/v1/recovery/tasks/{task_id}/assign
+
+POST /api/v1/recovery/tasks/{task_id}/resolve
+
+POST /api/v1/recovery/tasks/{task_id}/outcomes
+
+GET /api/v1/recovery/analytics
+
+GET /api/v1/audit-logs
+
+Apply role and permission checks.
+
+Do not trust role information supplied directly by the client.
+
+## L. WORKFLOW VALIDATION
+
+Implement state-transition validation.
+
+Examples:
+
+- A rejected recommendation cannot create a task.
+- A pending recommendation cannot execute an action.
+- A blocked recommendation cannot be approved without satisfying policy requirements.
+- A completed task cannot be silently reopened.
+- A task cannot be assigned to a nonexistent user.
+- Duplicate approvals must be prevented.
+- A reviewer must be recorded for every decision.
+
+Use database transactions for approval and task creation.
+
+## M. TESTING
+
+Test:
+
+- Authentication.
+- Password hashing.
+- Permission enforcement.
+- Policy validation.
+- Approval.
+- Rejection.
+- Revision.
+- Invalid state transitions.
+- Duplicate task prevention.
+- Task assignment.
+- Task completion.
+- Outcome recording.
+- Audit log creation.
+- Unauthorized operations.
+- Transaction rollback.
+
+## N. DOCUMENTATION
+
+Create:
+
+RECOVERY_WORKFLOWS.md:
+- Full approval workflow.
+- State transitions.
+- Task management.
+- Outcome tracking.
+
+SECURITY_AND_RBAC.md:
+- Authentication.
+- Roles.
+- Permissions.
+- Audit logging.
+- Sensitive actions.
+
+BUSINESS_POLICIES.md:
+- Policy rules.
+- Approval conditions.
+- Blocked actions.
+- Business limitations.
+
+## O. DEFINITION OF DONE
+
+Phase 4 is complete when:
+
+1. Policies validate recommendations.
+2. Human review works.
+3. Approval and rejection work.
+4. Edits preserve the original AI recommendation.
+5. Approved recommendations create internal tasks.
+6. Task assignment works.
+7. Task status transitions work.
+8. Outcomes can be recorded.
+9. RBAC is enforced.
+10. Audit logs are recorded.
+11. Analytics are available.
+12. Tests pass.
+
+The system must never autonomously issue refunds, payments, discounts or customer communications.
+
+Human oversight is mandatory for consequential recovery actions.
+
+# JOURNEYIQ v1.0 — PHASE 5
+# FRONTEND, FULL INTEGRATION, TESTING & DEPLOYMENT
+
+Act as a senior full-stack engineer, product designer, DevOps engineer and QA architect.
+
+Continue the existing JourneyIQ repository.
+
+This is the final integration phase.
+
+Inspect the actual implementations from Phases 1–4.
+
+Your goal is to deliver a complete, polished, functional JourneyIQ v1.0 application.
+
+Do not build a static dashboard with mock data when backend functionality exists.
+
+Every core screen must connect to the actual backend.
+
+## A. FRONTEND TECHNOLOGY
+
+Use:
+
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- shadcn/ui.
+- React Router.
+- Axios.
+- TanStack Query.
+- React Hook Form.
+- Zod.
+- Recharts.
+- Lucide icons.
+
+Use reusable components and a clear feature-based folder structure.
+
+## B. PRODUCT DESIGN
+
+Design JourneyIQ as a professional enterprise SaaS analytics platform.
+
+Visual direction:
+
+- Modern, clean, sophisticated business dashboard.
+- Graphite/slate neutral foundation.
+- Clear information hierarchy.
+- Consistent spacing and typography.
+- Restrained accent colours.
+- Readable data tables.
+- Responsive layouts.
+- Accessible controls.
+- Clear loading, empty, success and error states.
+
+Avoid:
+- Excessive gradients.
+- Decorative animations.
+- Overcrowded dashboards.
+- Fake AI chat interfaces.
+- Unnecessary glassmorphism.
+- Placeholder cards that do nothing.
+
+The interface should feel like a serious business intelligence product.
+
+## C. APPLICATION STRUCTURE
+
+Create these primary sections:
+
+1. Overview Dashboard
+2. Data Management
+3. Customer Journeys
+4. Friction Intelligence
+5. AI Insights
+6. Recommendations
+7. Approval Centre
+8. Recovery Tasks
+9. Recovery Analytics
+10. Administration
+
+## D. AUTHENTICATION
+
+Build:
+
+- Login.
+- Session/token management.
+- Current user profile.
+- Role-based navigation.
+- Protected routes.
+- Unauthorized state.
+- Logout.
+
+Follow the backend's actual authentication design.
+
+Do not expose tokens or secrets in application logs.
+
+Do not assume that hiding a button is sufficient authorization; backend permissions remain authoritative.
+
+## E. OVERVIEW DASHBOARD
+
+Display real backend metrics:
+
+- Total sessions.
+- Completed purchases.
+- Conversion rate.
+- Cart abandonment.
+- Checkout abandonment.
+- Payment failure rate.
+- Total friction cases.
+- High/critical friction.
+- Pending approvals.
+- Recovery tasks.
+
+Add charts:
+
+- Conversion trend.
+- Friction category distribution.
+- Friction severity distribution.
+- Funnel visualization.
+- Department-wise friction.
+- Recovery status.
+
+Support date filtering.
+
+Do not fabricate metrics.
+
+Handle empty databases gracefully.
+
+## F. DATA MANAGEMENT
+
+Build a data ingestion screen.
+
+Features:
+
+- Select dataset type.
+- Upload CSV.
+- Upload JSON.
+- Display upload progress.
+- Show validation results.
+- Show accepted and rejected records.
+- Show ingestion history.
+- View batch details.
+- Display data-quality summaries.
+
+Use the existing Phase 1 endpoints.
+
+Provide useful error messages.
+
+## G. CUSTOMER JOURNEY EXPLORER
+
+Create a customer journey list.
+
+Allow filtering by:
+
+- Date.
+- Journey status.
+- Device.
+- Channel.
+- Customer pseudonymous ID.
+
+Journey detail should show:
+
+- Session information.
+- Ordered event timeline.
+- Journey stages.
+- Product activity.
+- Cart activity.
+- Checkout activity.
+- Payment attempts.
+- Order status.
+- Related friction cases.
+
+Clearly distinguish missing information from successful or failed events.
+
+## H. FRICTION INTELLIGENCE
+
+Create a friction dashboard.
+
+Display:
+
+- Friction category.
+- Severity.
+- Affected journey.
+- Detection time.
+- Responsible team.
+- Evidence count.
+- Processing status.
+
+Filters:
+
+- Category.
+- Severity.
+- Department.
+- Date.
+- Status.
+
+Friction detail page must show:
+
+1. Problem summary.
+2. Customer journey context.
+3. Detection rule.
+4. Supporting evidence.
+5. Relevant metrics.
+6. Related feedback.
+7. Related transactions.
+8. AI analysis, if available.
+9. Recommended actions.
+
+Every evidence reference must link to the relevant record where possible.
+
+## I. AI INSIGHTS
+
+Build an AI analysis interface.
+
+Display:
+
+- Summary.
+- Observed facts.
+- Likely causes.
+- Evidence references.
+- Confidence assessment.
+- Recommended actions.
+- Responsible teams.
+- Limitations.
+
+Show clear distinctions between:
+
+- Observed fact.
+- Statistical pattern.
+- ML prediction.
+- AI inference.
+
+Show model/provider information where available.
+
+Display AI unavailable or inconclusive states properly.
+
+Do not display fabricated AI output.
+
+Allow authorized users to request analysis when supported by the backend.
+
+## J. RECOMMENDATION AND APPROVAL CENTRE
+
+Build:
+
+- Recommendation list.
+- Recommendation detail.
+- Pending approvals.
+- Evidence review.
+- Policy validation status.
+- Approval action.
+- Rejection action.
+- Edit/revision action.
+- Reviewer comments.
+
+Require confirmation for consequential decisions.
+
+Show the exact recommendation being approved.
+
+Display blocked reasons.
+
+Respect role permissions.
+
+## K. RECOVERY TASK MANAGEMENT
+
+Build:
+
+- Task list.
+- Task detail.
+- Assignment.
+- Priority.
+- Status updates.
+- Due dates.
+- Resolution notes.
+- Outcome recording.
+
+Allow authorized operators to manage assigned tasks.
+
+Show the connection between the task, recommendation and friction case.
+
+## L. RECOVERY ANALYTICS
+
+Display:
+
+- Approval rate.
+- Rejection rate.
+- Task completion rate.
+- Overdue tasks.
+- Resolution time.
+- Customer recovery rate where observable.
+- Conversion after intervention.
+- Friction recurrence.
+
+Provide date and team filters.
+
+Include definitions for metrics and their denominators.
+
+Clearly label observational results and avoid unsupported causal claims.
+
+## M. ADMINISTRATION
+
+Build:
+
+- User management.
+- Role management where authorized.
+- Business policy visibility.
+- System health.
+- Audit history.
+- Configuration information.
+
+Never expose secrets.
+
+## N. BACKEND INTEGRATION
+
+Use the actual API contracts from previous phases.
+
+Create a centralized API client.
+
+Implement:
+
+- Authentication handling.
+- Error normalization.
+- Request cancellation where appropriate.
+- Pagination.
+- Filters.
+- Loading states.
+- Retry only where safe.
+- Empty states.
+- Type-safe response handling.
+
+Do not duplicate backend business logic in the frontend.
+
+If an endpoint is missing or inconsistent, fix the backend properly rather than creating fake frontend data.
+
+## O. SECURITY AND PRIVACY
+
+Review the entire application.
+
+Verify:
+
+- Protected routes.
+- Backend authorization.
+- Input validation.
+- Upload security.
+- CORS restrictions.
+- Secret management.
+- Sensitive-data masking.
+- Safe error messages.
+- Audit trail.
+- No customer credentials in logs.
+- No unnecessary sensitive information in LLM requests.
+
+Use secure deployment configuration.
+
+## P. TESTING
+
+Backend:
+- Run all existing Pytest tests.
+- Add integration tests for complete workflows.
+
+Frontend:
+- Component tests.
+- Form validation tests.
+- API integration tests.
+- Protected route tests.
+- Approval workflow tests.
+- Error-state tests.
+
+End-to-end:
+- Login.
+- Upload synthetic datasets.
+- View ingestion results.
+- Reconstruct journeys.
+- Detect friction.
+- View AI analysis.
+- Review recommendation.
+- Approve or reject.
+- Create recovery task.
+- Complete task.
+- Record outcome.
+- View analytics.
+
+Test with realistic synthetic data.
+
+Do not make live LLM API calls a requirement for the regular automated test suite.
+
+## Q. DEPLOYMENT
+
+Create or complete:
+
+- Frontend Dockerfile.
+- Backend Dockerfile.
+- Docker Compose.
+- PostgreSQL service.
+- Health checks.
+- Environment configuration.
+- Persistent database volume.
+- Database migration startup procedure.
+- Production build.
+- Deployment documentation.
+
+Avoid committing .env files, API keys, database passwords or generated secrets.
+
+Document how to run the application from a clean environment.
+
+## R. FINAL PRODUCT DOCUMENTATION
+
+Complete README.md.
+
+Include:
+
+- Product overview.
+- Problem statement.
+- Business users.
+- Architecture diagram.
+- Features.
+- Technology stack.
+- Database ER diagram.
+- AI/ML architecture.
+- API documentation.
+- Installation.
+- Environment variables.
+- Synthetic data generation.
+- Testing.
+- Docker deployment.
+- Limitations.
+- Screenshots or demo instructions.
+
+Create:
+
+USER_GUIDE.md:
+- Analyst workflow.
+- Manager workflow.
+- Operator workflow.
+- Admin workflow.
+
+DEPLOYMENT.md:
+- Local setup.
+- Docker setup.
+- Production configuration.
+- Database migrations.
+- Troubleshooting.
+
+## S. FINAL ACCEPTANCE TEST
+
+Run the complete end-to-end workflow:
+
+1. Start PostgreSQL.
+2. Run database migrations.
+3. Generate synthetic datasets.
+4. Start backend.
+5. Start frontend.
+6. Log in.
+7. Upload datasets.
+8. Inspect data quality.
+9. Reconstruct customer journeys.
+10. Detect friction.
+11. Calculate analytics.
+12. Run ML prediction where the model is available.
+13. Classify feedback.
+14. Generate LLM analysis using a configured provider.
+15. Validate AI evidence.
+16. Generate recommendations.
+17. Validate policies.
+18. Approve a recommendation as an authorized manager.
+19. Create an internal recovery task.
+20. Assign the task.
+21. Complete the task.
+22. Record its outcome.
+23. Verify updated recovery analytics.
+
+Also verify negative cases:
+- Unauthorized approval.
+- Rejected recommendation.
+- Blocked action.
+- Invalid upload.
+- Duplicate ingestion.
+- Unavailable LLM.
+- Unavailable ML model.
+- Missing evidence.
+- Database failure.
+
+## T. RELEASE REQUIREMENTS
+
+Release the application as:
+
+JourneyIQ v1.0.0
+
+Use consistent application versioning.
+
+Create:
+- Version metadata.
+- Git tag v1.0.0.
+- Release notes.
+- Complete README.
+- Final architecture documentation.
+
+Do not push to GitHub without explicit user authorization.
+
+Do not claim production readiness merely because Docker runs.
+
+The final report must distinguish:
+- Implemented features.
+- Tested features.
+- Features requiring external credentials.
+- Known limitations.
+- Remaining security or deployment work.
+
+## U. DEFINITION OF DONE
+
+JourneyIQ v1.0 is complete only when:
+
+- All five phases are integrated.
+- The frontend works with the real backend.
+- Database migrations work.
+- Data ingestion works.
+- Journey reconstruction works.
+- Friction detection works.
+- ML and NLP components work when their prerequisites are met.
+- LLM analysis works with configured credentials.
+- Evidence validation works.
+- Human approval works.
+- Recovery tasks work.
+- Analytics work.
+- Security permissions are enforced.
+- Backend and frontend tests pass.
+- The complete end-to-end workflow is verified.
+- Documentation is complete.
+- Docker deployment works.
+
+Build a coherent application, not a collection of disconnected features.
+
+Prioritize correctness, reliability, evidence traceability, usability and maintainability over unnecessary complexity.
+
+At the end, provide a detailed JourneyIQ v1.0.0 release report with actual test results and outstanding limitations.
